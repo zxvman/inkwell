@@ -55,6 +55,14 @@
                 "hidden": false
             },
             {
+                "guid": "{275a84ce-d491-4b4e-80a4-03fe22604790}",
+                "name": "Git Bash",
+                "commandline": "\"C:\\Program Files\\Git\\bin\\bash.exe\" -i -l",
+                "startingDirectory": "%USERPROFILE%",
+                "icon": "C:\\Users\\kaishuai\\AppData\\Local\\Packages\\Microsoft.WindowsTerminal_8wekyb3d8bbwe\\LocalState\\icons\\git-bash.ico",
+                "hidden": false
+            },
+            {
                 "guid": "{1c66fc11-6216-413d-bb2d-40c767eed7d8}",
                 "name": "PowerShell 7 LTS",
                 "commandline": "pwsh.exe",

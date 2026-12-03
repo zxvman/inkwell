@@ -1,0 +1,655 @@
+-- WezTerm 单文件配置
+-- 由原来的 wezterm.lua / common.lua / windows.lua / linux.lua / macos.lua 合并而成。
+-- common 段三套系统共用，之后按 wezterm.target_triple 选择 windows / linux / macos 段。
+--
+-- 临时预览另一套分支：WEZTERM_CONFIG_OS=windows wezterm
+-- 背景图仍在同目录 images/bg-soft.png，未并入本文件。
+
+local wezterm = require("wezterm")
+local act = wezterm.action
+
+-- ===========================================================================
+-- common：三套系统共用的配色、标签栏、快捷键
+-- ===========================================================================
+local common = (function()
+  local M = {}
+
+
+
+  M.scheme_order = {
+    "Material You",
+    "Dracula",
+    "Abyss",
+    "Abyss Nocturne",
+    "Abyss Evergreen",
+    "Abyss Ember",
+    "Abyss Glacier",
+  }
+
+  M.scheme_labels = {
+    ["Material You"] = "M3 紫 Material You",
+    ["Dracula"] = "紫调 Dracula",
+    ["Abyss"] = "深蓝 Abyss",
+    ["Abyss Nocturne"] = "紫夜 Abyss Nocturne",
+    ["Abyss Evergreen"] = "墨绿 Abyss Evergreen",
+    ["Abyss Ember"] = "暖褐 Abyss Ember",
+    ["Abyss Glacier"] = "冰川 Abyss Glacier",
+  }
+
+  -- 黄色用深金。绿、青再压深一档。正文和背景不动。
+  M.color_schemes = {
+    -- Material You（Material 3）基线配色，紫色种子 #6750A4。
+    -- 暗色主题原生的 primary #D0BCFF / primaryContainer #4F378B，表面 #1C1B1F。
+    ["Material You"] = {
+      foreground = "#E6E1E5",
+      background = "#1C1B1F",
+      cursor_bg = "#D0BCFF",
+      cursor_fg = "#381E72",
+      cursor_border = "#D0BCFF",
+      selection_bg = "#4F378B",
+      selection_fg = "#EADDFF",
+      split = "#49454F",
+      ansi = { "#49454F", "#F2B8B5", "#B7EBC0", "#F4E1A6", "#A8C7FA", "#D0BCFF", "#A9E7E4", "#E6E1E5" },
+      brights = { "#938F99", "#FFB4AB", "#D6F5DA", "#FBF0C4", "#C2E7FF", "#EADDFF", "#C6F1EE", "#FFFFFF" },
+    },
+    -- 与 Windows Terminal 里的 Dracula 保持同一套色值。
+    ["Dracula"] = {
+      foreground = "#F8F8F2",
+      background = "#282A36",
+      cursor_bg = "#F8F8F2",
+      cursor_fg = "#282A36",
+      cursor_border = "#F8F8F2",
+      selection_bg = "#44475A",
+      selection_fg = "#F8F8F2",
+      split = "#44475A",
+      ansi = { "#21222C", "#FF5555", "#50FA7B", "#F1FA8C", "#BD93F9", "#FF79C6", "#8BE9FD", "#F8F8F2" },
+      brights = { "#6272A4", "#FF6E6E", "#69FF94", "#FFFFA5", "#D6ACFF", "#FF92DF", "#A4FFFF", "#FFFFFF" },
+    },
+    ["Abyss"] = {
+      foreground = "#D6E6F5",
+      background = "#112240",
+      cursor_bg = "#4495DD",
+      cursor_fg = "#112240",
+      cursor_border = "#4495DD",
+      selection_bg = "#27476E",
+      selection_fg = "#FFFFFF",
+      split = "#1E3A5F",
+      ansi = { "#1A3252", "#E46477", "#389F73", "#B68816", "#3F92DE", "#967DE8", "#2A9AAB", "#D6E6F5" },
+      brights = { "#5F7FA6", "#E77889", "#2DAF76", "#CAA21E", "#4FA0DF", "#A789EA", "#24A8B7", "#FFFFFF" },
+    },
+    ["Abyss Nocturne"] = {
+      foreground = "#DCD6F0",
+      background = "#1B1633",
+      cursor_bg = "#9177E7",
+      cursor_fg = "#1B1633",
+      cursor_border = "#9177E7",
+      selection_bg = "#332A5C",
+      selection_fg = "#FFFFFF",
+      split = "#3A2E63",
+      ansi = { "#2A2145", "#E1586B", "#38966F", "#B68416", "#6C7EE5", "#9B70E5", "#31949B", "#DCD6F0" },
+      brights = { "#6B5F8F", "#E56C7F", "#2FA673", "#CA961E", "#7B8CE7", "#A67EE8", "#27A1A8", "#FFFFFF" },
+    },
+    ["Abyss Evergreen"] = {
+      foreground = "#D3E8DF",
+      background = "#0F2320",
+      cursor_bg = "#2FA074",
+      cursor_fg = "#0F2320",
+      cursor_border = "#2FA074",
+      selection_bg = "#1D3F38",
+      selection_fg = "#FFFFFF",
+      split = "#1F4A3E",
+      ansi = { "#17332D", "#DB6767", "#349C73", "#B68816", "#3B94BC", "#987DD2", "#39998D", "#D3E8DF" },
+      brights = { "#55807A", "#E67676", "#2BAA78", "#CA9E1E", "#3FA1CE", "#A587E0", "#33A796", "#FFFFFF" },
+    },
+    ["Abyss Ember"] = {
+      foreground = "#EBDDD3",
+      background = "#1F1512",
+      cursor_bg = "#D56826",
+      cursor_fg = "#1F1512",
+      cursor_border = "#D56826",
+      selection_bg = "#3F2A22",
+      selection_fg = "#FFFFFF",
+      split = "#4A3025",
+      ansi = { "#33221D", "#DF5848", "#67904A", "#B67716", "#5B87B9", "#A96FB6", "#49908A", "#EBDDD3" },
+      brights = { "#7A6155", "#E26D5D", "#6D9E46", "#CA891E", "#6094C8", "#B47CBE", "#459E96", "#FFFFFF" },
+    },
+    ["Abyss Glacier"] = {
+      foreground = "#D5EEF0",
+      background = "#0F2A33",
+      cursor_bg = "#2DA497",
+      cursor_fg = "#0F2A33",
+      cursor_border = "#2DA497",
+      selection_bg = "#1E4A55",
+      selection_fg = "#FFFFFF",
+      split = "#1E5060",
+      ansi = { "#1A3B45", "#E56B7A", "#39A476", "#B68B16", "#299DC5", "#9985DC", "#33A195", "#D5EEF0" },
+      brights = { "#5C8791", "#E87F8C", "#2FB37C", "#CAA11E", "#25AAD3", "#A690E9", "#2CB0A0", "#FFFFFF" },
+    },
+  }
+
+  function M.apply(config)
+    local scheme_choices = {}
+    for _, name in ipairs(M.scheme_order) do
+      table.insert(scheme_choices, { label = M.scheme_labels[name] .. "  ·  " .. name, id = name })
+    end
+
+    local function apply_scheme(window, name)
+      local scheme = M.color_schemes[name]
+      if not scheme then
+        return
+      end
+      local overrides = window:get_config_overrides() or {}
+      overrides.color_scheme = name
+      overrides.command_palette_fg_color = scheme.foreground
+      overrides.command_palette_bg_color = scheme.background
+      overrides.window_frame = nil
+      window:set_config_overrides(overrides)
+      window:toast_notification("WezTerm", M.scheme_labels[name] or name, nil, 1800)
+    end
+
+    local function scheme_index(name)
+      for i, item in ipairs(M.scheme_order) do
+        if item == name then
+          return i
+        end
+      end
+      return 1
+    end
+
+    local function cycle_scheme(window, delta)
+      local overrides = window:get_config_overrides() or {}
+      local current = overrides.color_scheme or config.color_scheme
+      local idx = scheme_index(current)
+      local next_idx = ((idx - 1 + delta) % #M.scheme_order) + 1
+      apply_scheme(window, M.scheme_order[next_idx])
+    end
+
+    config.check_for_updates = true
+    config.color_scheme = "Material You"
+    config.color_schemes = M.color_schemes
+    config.leader = { key = "b", mods = "CTRL", timeout_milliseconds = 1500 }
+    config.launch_menu = {}
+
+    -- 扁平标签栏，高度一行。
+    config.use_fancy_tab_bar = false
+    config.show_tab_index_in_tab_bar = false
+    config.hide_tab_bar_if_only_one_tab = false
+    config.show_new_tab_button_in_tab_bar = true
+    config.tab_bar_at_bottom = false
+    config.tab_max_width = 32
+    config.switch_to_last_active_tab_when_closing_tab = true
+    config.enable_scroll_bar = true
+    config.scrollback_lines = 20000
+    config.window_padding = { left = 12, right = 12, top = 10, bottom = 10 }
+    config.default_cursor_style = "BlinkingBar"
+    config.cursor_blink_ease_in = "Constant"
+    config.cursor_blink_ease_out = "Constant"
+    config.cursor_blink_rate = 600
+    config.inactive_pane_hsb = { hue = 1.0, saturation = 0.85, brightness = 0.85 }
+    config.adjust_window_size_when_changing_font_size = true
+    config.command_palette_bg_color = M.color_schemes["Material You"].background
+    config.command_palette_fg_color = M.color_schemes["Material You"].foreground
+
+    local btn_fg = "#CAC4D0"
+    config.tab_bar_style = {
+      window_hide = wezterm.format({
+        { Foreground = { Color = btn_fg } },
+        { Text = " – " },
+      }),
+      window_hide_hover = wezterm.format({
+        { Background = { Color = "rgba(255,255,255,0.10)" } },
+        { Foreground = { Color = "#FFFFFF" } },
+        { Text = " – " },
+      }),
+      window_maximize = wezterm.format({
+        { Foreground = { Color = btn_fg } },
+        { Text = " □ " },
+      }),
+      window_maximize_hover = wezterm.format({
+        { Background = { Color = "rgba(255,255,255,0.10)" } },
+        { Foreground = { Color = "#FFFFFF" } },
+        { Text = " □ " },
+      }),
+      window_close = wezterm.format({
+        { Foreground = { Color = "#D6E6F5" } },
+        { Text = " × " },
+      }),
+      window_close_hover = wezterm.format({
+        { Background = { Color = "#E81123" } },
+        { Foreground = { Color = "#FFFFFF" } },
+        { Text = " × " },
+      }),
+    }
+
+    config.colors = {
+      tab_bar = {
+        background = "rgba(0,0,0,0)",
+        active_tab = {
+          bg_color = "#4F378B",
+          fg_color = "#EADDFF",
+          intensity = "Bold",
+        },
+        inactive_tab = {
+          bg_color = "rgba(0,0,0,0)",
+          fg_color = "rgba(202,196,208,0.55)",
+        },
+        inactive_tab_hover = {
+          bg_color = "rgba(208,188,255,0.16)",
+          fg_color = "#E6E1E5",
+        },
+        new_tab = {
+          bg_color = "rgba(0,0,0,0)",
+          fg_color = "rgba(202,196,208,0.55)",
+        },
+        new_tab_hover = {
+          bg_color = "rgba(208,188,255,0.16)",
+          fg_color = "#E6E1E5",
+        },
+      },
+    }
+
+    wezterm.on("format-tab-title", function(tab, _tabs, _panes, _cfg, hover)
+      local title = tab.tab_title
+      if not title or #title == 0 then
+        title = tab.active_pane.title
+      end
+      local body = string.format(" %s ", title)
+
+      if tab.is_active then
+        return wezterm.format({
+          { Background = { Color = "#4F378B" } },
+          { Foreground = { Color = "#EADDFF" } },
+          { Attribute = { Intensity = "Bold" } },
+          { Text = body },
+        })
+      end
+
+      if hover then
+        return wezterm.format({
+          { Background = { Color = "rgba(208,188,255,0.16)" } },
+          { Foreground = { Color = "#E6E1E5" } },
+          { Text = body },
+        })
+      end
+
+      return wezterm.format({
+        { Background = { Color = "rgba(0,0,0,0)" } },
+        { Foreground = { Color = "rgba(202,196,208,0.55)" } },
+        { Text = body },
+      })
+    end)
+
+    wezterm.on("toggle-tab-bar", function(window, _pane)
+      local overrides = window:get_config_overrides() or {}
+      if overrides.enable_tab_bar == nil then
+        overrides.enable_tab_bar = false
+      else
+        overrides.enable_tab_bar = not overrides.enable_tab_bar
+      end
+      window:set_config_overrides(overrides)
+    end)
+
+    config.hyperlink_rules = wezterm.default_hyperlink_rules()
+    table.insert(config.hyperlink_rules, {
+      regex = "\\((\\w+://\\S+)\\)",
+      format = "$1",
+      highlight = 1,
+    })
+    table.insert(config.hyperlink_rules, {
+      regex = "\\[(\\w+://\\S+)\\]",
+      format = "$1",
+      highlight = 1,
+    })
+    table.insert(config.hyperlink_rules, {
+      regex = "<(\\w+://\\S+)>",
+      format = "$1",
+      highlight = 1,
+    })
+
+    config.keys = {
+      { key = "n", mods = "ALT", action = act({ SpawnTab = "DefaultDomain" }) },
+      { key = "w", mods = "ALT", action = act.CloseCurrentTab({ confirm = false }) },
+      { key = "LeftArrow", mods = "ALT", action = act({ ActivateTabRelative = -1 }) },
+      { key = "RightArrow", mods = "ALT", action = act({ ActivateTabRelative = 1 }) },
+      { key = "t", mods = "LEADER", action = act.EmitEvent("toggle-tab-bar") },
+      {
+        key = "p",
+        mods = "LEADER",
+        action = act.ShowLauncherArgs({ title = "启动菜单", flags = "FUZZY|LAUNCH_MENU_ITEMS" }),
+      },
+      {
+        key = "Space",
+        mods = "LEADER",
+        action = act.ShowLauncherArgs({ flags = "FUZZY|LAUNCH_MENU_ITEMS|DOMAINS|KEY_ASSIGNMENTS" }),
+      },
+      {
+        key = "s",
+        mods = "LEADER",
+        action = act.InputSelector({
+          title = "选择配色方案",
+          choices = scheme_choices,
+          fuzzy = true,
+          action = wezterm.action_callback(function(window, _pane, id, _label)
+            if id and M.color_schemes[id] then
+              apply_scheme(window, id)
+            end
+          end),
+        }),
+      },
+      {
+        key = "-",
+        mods = "ALT|SHIFT",
+        action = wezterm.action_callback(function(window, _pane)
+          cycle_scheme(window, -1)
+        end),
+      },
+      {
+        key = "=",
+        mods = "ALT|SHIFT",
+        action = wezterm.action_callback(function(window, _pane)
+          cycle_scheme(window, 1)
+        end),
+      },
+      { key = "e", mods = "ALT", action = act.SplitVertical({ domain = "CurrentPaneDomain" }) },
+      { key = "h", mods = "ALT", action = act.SplitHorizontal({ domain = "CurrentPaneDomain" }) },
+      { key = "q", mods = "ALT", action = act.CloseCurrentPane({ confirm = false }) },
+      { key = "LeftArrow", mods = "SHIFT", action = act.ActivatePaneDirection("Left") },
+      { key = "RightArrow", mods = "SHIFT", action = act.ActivatePaneDirection("Right") },
+      { key = "UpArrow", mods = "SHIFT", action = act.ActivatePaneDirection("Up") },
+      { key = "DownArrow", mods = "SHIFT", action = act.ActivatePaneDirection("Down") },
+      { key = "LeftArrow", mods = "CTRL|SHIFT", action = act.AdjustPaneSize({ "Left", 3 }) },
+      { key = "RightArrow", mods = "CTRL|SHIFT", action = act.AdjustPaneSize({ "Right", 3 }) },
+      { key = "UpArrow", mods = "CTRL|SHIFT", action = act.AdjustPaneSize({ "Up", 3 }) },
+      { key = "DownArrow", mods = "CTRL|SHIFT", action = act.AdjustPaneSize({ "Down", 3 }) },
+      { key = "/", mods = "LEADER", action = act.Search("CurrentSelectionOrEmptyString") },
+      { key = "k", mods = "LEADER", action = act.ClearScrollback("ScrollbackAndViewport") },
+      { key = "c", mods = "LEADER", action = act.ActivateCopyMode },
+      { key = "o", mods = "ALT", action = act.SpawnCommandInNewTab({ args = { "ssh", "openbsd-gw" } }) },
+      { key = "U", mods = "CTRL|SHIFT", action = act.AttachDomain("openbsd") },
+    }
+
+    for i = 1, 9 do
+      table.insert(config.keys, {
+        key = tostring(i),
+        mods = "ALT",
+        action = act.ActivateTab(i - 1),
+      })
+    end
+
+    for _, name in ipairs(M.scheme_order) do
+      local scheme_name = name
+      local key = tostring(scheme_index(name))
+      local switch = wezterm.action_callback(function(window, _pane)
+        apply_scheme(window, scheme_name)
+      end)
+      table.insert(config.keys, { key = key, mods = "ALT|SHIFT", action = switch })
+      table.insert(config.keys, { key = key, mods = "LEADER", action = switch })
+    end
+  end
+
+  return M
+end)()
+
+-- ===========================================================================
+-- windows：字体、默认 shell、启动菜单、背景图
+-- ===========================================================================
+local windows = (function()
+  local M = {}
+
+
+
+  -- Store 版 PowerShell 通过 WindowsApps 别名暴露为 pwsh.exe。
+  -- 写别名而不是 WindowsApps 里的完整路径，MSIX 升级后不会失效。
+  local PWSH = "pwsh.exe"
+
+  function M.apply(config)
+    config.font = wezterm.font_with_fallback({
+      "Roboto Mono",
+      "JetBrains Mono",
+      "Cascadia Code",
+      "Fira Code",
+    })
+    config.font_size = 12.0
+    config.default_prog = { PWSH, "-NoLogo" }
+
+    config.launch_menu = {
+      { label = "PowerShell 7 LTS", args = { PWSH, "-NoLogo" } },
+      { label = "PowerShell 5", args = { "powershell.exe" } },
+      { label = "Command Prompt", args = { "cmd.exe" } },
+      { label = "Cmder", args = { "cmd.exe", "/k", "D:\\Softwares\\cmder\\vendor\\init.bat" } },
+      { label = "Git Bash", args = { "C:\\Program Files\\Git\\bin\\bash.exe", "--login", "-i" } },
+      {
+        label = "Visual Studio Dev Shell",
+        args = {
+          "powershell.exe",
+          "-NoExit",
+          "-Command",
+          "& {Import-Module 'C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\Common7\\Tools\\Microsoft.VisualStudio.DevShell.dll'; Enter-VsDevShell 4d37fb70 -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'}",
+        },
+      },
+      { label = "SSH openbsd-gw", args = { "ssh", "openbsd-gw" } },
+    }
+
+    config.window_decorations = "INTEGRATED_BUTTONS|RESIZE"
+    config.integrated_title_button_style = "Windows"
+    config.integrated_title_button_alignment = "Right"
+    config.front_end = "WebGpu"
+
+    config.window_background_opacity = 0.97
+    config.background = {
+      {
+        source = { File = wezterm.config_dir .. "/images/bg-soft.png" },
+        width = "100%",
+        height = "100%",
+        opacity = 0.55,
+        hsb = { brightness = 0.80, saturation = 1.0, hue = 1.0 },
+        attachment = "Fixed",
+      },
+    }
+
+    table.insert(config.hyperlink_rules, {
+      regex = "\\b([A-Za-z]:[\\\\/][^\\s<>\\\"']+)\\b",
+      format = "file://$1",
+      highlight = 1,
+    })
+
+    wezterm.on("open-uri", function(_window, _pane, uri)
+      if uri:lower():match("^file://") then
+        local normalized = uri
+        if normalized:match("^file://[A-Za-z]:") then
+          normalized = normalized:gsub("^file://", "file:///")
+        end
+        normalized = normalized:gsub("\\\\", "/")
+        wezterm.open_with(normalized)
+        return true
+      end
+      wezterm.open_with(uri)
+      return true
+    end)
+
+    config.mouse_bindings = {
+      {
+        event = { Up = { streak = 1, button = "Left" } },
+        mods = "NONE",
+        action = act.CompleteSelection("Clipboard"),
+      },
+      {
+        event = { Down = { streak = 1, button = "Right" } },
+        mods = "NONE",
+        action = act({ PasteFrom = "Clipboard" }),
+      },
+      {
+        event = { Up = { streak = 1, button = "Left" } },
+        mods = "CTRL",
+        action = act.OpenLinkAtMouseCursor,
+      },
+      {
+        event = { Drag = { streak = 1, button = "Left" } },
+        mods = "CTRL|ALT",
+        action = act.StartWindowDrag,
+      },
+    }
+  end
+
+  return M
+end)()
+
+-- ===========================================================================
+-- linux：GNOME Wayland，模糊交给合成器
+-- ===========================================================================
+local linux = (function()
+  local M = {}
+
+
+
+  function M.apply(config)
+    config.font = wezterm.font_with_fallback({
+      "JetBrains Mono",
+      "Roboto Mono",
+      "Noto Sans Mono CJK SC",
+    })
+    config.font_size = 13.0
+
+    -- 不设 default_prog，WezTerm 使用 $SHELL。
+    config.launch_menu = {
+      { label = "Bash", args = { "bash", "-l" } },
+      { label = "Zsh", args = { "zsh", "-l" } },
+      { label = "Fish", args = { "fish", "-l" } },
+      { label = "SSH openbsd-gw", args = { "ssh", "openbsd-gw" } },
+    }
+
+    config.enable_wayland = true
+    config.window_decorations = "INTEGRATED_BUTTONS|RESIZE"
+    config.integrated_title_button_style = "Gnome"
+    config.integrated_title_button_alignment = "Right"
+    config.front_end = "OpenGL"
+
+    config.window_background_opacity = 0.9
+    config.wayland_window_background_blur = true
+
+    table.insert(config.hyperlink_rules, {
+      regex = "\\b(/(?:[^\\s<>\"'`])+)(?<![.,;:)])",
+      format = "file://$1",
+      highlight = 1,
+    })
+
+    config.mouse_bindings = {
+      {
+        event = { Up = { streak = 1, button = "Left" } },
+        mods = "NONE",
+        action = act.CompleteSelection("ClipboardAndPrimarySelection"),
+      },
+      {
+        event = { Down = { streak = 1, button = "Right" } },
+        mods = "NONE",
+        action = act({ PasteFrom = "Clipboard" }),
+      },
+      {
+        event = { Up = { streak = 1, button = "Left" } },
+        mods = "CTRL",
+        action = act.OpenLinkAtMouseCursor,
+      },
+      {
+        event = { Drag = { streak = 1, button = "Left" } },
+        mods = "CTRL|ALT",
+        action = act.StartWindowDrag,
+      },
+    }
+  end
+
+  return M
+end)()
+
+-- ===========================================================================
+-- macos：系统标题栏 + 系统背景模糊
+-- ===========================================================================
+local macos = (function()
+  local M = {}
+
+
+
+  function M.apply(config)
+    config.font = wezterm.font_with_fallback({
+      "JetBrains Mono",
+      "Roboto Mono",
+      "Noto Sans Mono CJK SC",
+    })
+    config.font_size = 13.0
+    config.default_prog = { "/bin/zsh", "-l" }
+    config.launch_menu = {
+      { label = "Zsh", args = { "/bin/zsh", "-l" } },
+      { label = "Bash", args = { "/bin/bash", "-l" } },
+      { label = "SSH openbsd-gw", args = { "ssh", "openbsd-gw" } },
+    }
+
+    config.window_decorations = "TITLE|RESIZE"
+    config.front_end = "WebGpu"
+    config.window_background_opacity = 0.9
+    config.macos_window_background_blur = 20
+
+    table.insert(config.hyperlink_rules, {
+      regex = "\\b(/(?:[^\\s<>\"'`])+)(?<![.,;:)])",
+      format = "file://$1",
+      highlight = 1,
+    })
+
+    config.mouse_bindings = {
+      {
+        event = { Up = { streak = 1, button = "Left" } },
+        mods = "NONE",
+        action = act.CompleteSelection("ClipboardAndPrimarySelection"),
+      },
+      {
+        event = { Down = { streak = 1, button = "Right" } },
+        mods = "NONE",
+        action = act({ PasteFrom = "Clipboard" }),
+      },
+      {
+        event = { Up = { streak = 1, button = "Left" } },
+        mods = "CTRL",
+        action = act.OpenLinkAtMouseCursor,
+      },
+      {
+        event = { Drag = { streak = 1, button = "Left" } },
+        mods = "CTRL|ALT",
+        action = act.StartWindowDrag,
+      },
+    }
+  end
+
+  return M
+end)()
+
+-- ===========================================================================
+-- 组装：公共配置先应用，再按当前系统叠加分支
+-- ===========================================================================
+local function detect_os()
+  local override = os.getenv("WEZTERM_CONFIG_OS")
+  if override == "linux" or override == "windows" or override == "macos" then
+    return override
+  end
+
+  local triple = wezterm.target_triple
+  if triple:find("windows") then
+    return "windows"
+  end
+  if triple:find("apple") or triple:find("darwin") then
+    return "macos"
+  end
+  return "linux"
+end
+
+local config = wezterm.config_builder()
+
+common.apply(config)
+
+local os_name = detect_os()
+if os_name == "windows" then
+  windows.apply(config)
+elseif os_name == "macos" then
+  macos.apply(config)
+else
+  linux.apply(config)
+end
+
+return config
